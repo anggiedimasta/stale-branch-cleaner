@@ -147,7 +147,11 @@ const HTML = `<!DOCTYPE html>
 
     async function del(branch) {
       const repo = document.getElementById('repo').value;
-      if (!confirm('Delete ' + branch + '?')) return;
+      const typed = prompt('Type the branch name to confirm deletion:\n\n' + branch);
+      if (typed !== branch) {
+        status.textContent = 'Cancelled — branch name did not match.';
+        return;
+      }
       status.textContent = 'Deleting ' + branch + '...';
       const res = await fetch('/api/delete?repo=' + encodeURIComponent(repo) + '&branch=' + encodeURIComponent(branch), { method: 'DELETE' });
       const data = await res.json();
@@ -161,7 +165,11 @@ const HTML = `<!DOCTYPE html>
 
     async function deleteAll() {
       const repo = document.getElementById('repo').value;
-      if (!confirm('Delete ALL ' + currentBranches.length + ' stale branches?')) return;
+      const typed = prompt('Type DELETE ALL to confirm deleting ' + currentBranches.length + ' branches:');
+      if (typed !== 'DELETE ALL') {
+        status.textContent = 'Cancelled.';
+        return;
+      }
       status.textContent = 'Deleting all...';
       for (const b of currentBranches) {
         await fetch('/api/delete?repo=' + encodeURIComponent(repo) + '&branch=' + encodeURIComponent(b.branch), { method: 'DELETE' });
