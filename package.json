@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "bun run src/index.ts",
+    "serve": "bun run src/serve.ts",
     "build": "bun build src/index.ts --outdir dist --target bun",
     "lint": "biome check .",
     "format": "biome format --write .",
