@@ -44,13 +44,33 @@ async function getStaleBranches(repoPath: string, days: number) {
   return stale.sort((a, b) => b.daysAgo - a.daysAgo);
 }
 
+async function getRepoSlug(repoPath: string): Promise<string | null> {
+  try {
+    const url = await git(repoPath, ['remote', 'get-url', 'origin']);
+    // https://github.com/owner/repo.git or git@github.com:owner/repo.git
+    const m = url.match(/github\.com[:/](.+?)(?:\.git)?$/);
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 async function deleteBranch(repoPath: string, branch: string): Promise<boolean> {
   if (PROTECTED[branch]) return false;
+  const slug = await getRepoSlug(repoPath);
+  if (!slug) return false;
   try {
-    await $`git -C ${repoPath} push origin --delete ${branch}`.quiet();
+    // Use gh CLI (already authenticated) instead of git push
+    await $`gh api repos/${slug}/git/refs/heads/${branch} -X DELETE`.quiet();
     return true;
   } catch {
-    return false;
+    // Fallback to git push
+    try {
+      await $`git -C ${repoPath} push origin --delete ${branch}`.quiet();
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 

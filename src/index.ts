@@ -71,7 +71,15 @@ if (!force) {
 console.log(`\nDeleting ${stale.length} branch(es)...`);
 for (const s of stale) {
   try {
-    await $`git -C ${repoPath} push origin --delete ${s.branch}`.quiet();
+    // Use gh CLI (already authenticated) for deletion
+    const url = await $`git -C ${repoPath} remote get-url origin`.quiet().text();
+    const m = url.trim().match(/github\.com[:/](.+?)(?:\.git)?$/);
+    const slug = m ? m[1] : null;
+    if (slug) {
+      await $`gh api repos/${slug}/git/refs/heads/${s.branch} -X DELETE`.quiet();
+    } else {
+      await $`git -C ${repoPath} push origin --delete ${s.branch}`.quiet();
+    }
     console.log(`  ✓ deleted ${s.branch}`);
   } catch {
     console.log(`  ✗ failed to delete ${s.branch}`);
